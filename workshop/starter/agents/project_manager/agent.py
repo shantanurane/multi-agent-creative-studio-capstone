@@ -109,12 +109,40 @@ Director), add them to the Notion project page body as a bulleted list under a
     #   **Notion Status:** ["Project created..." or "Notion not configured - text timeline only"]
     #
     # Today's date: {datetime.date.today().strftime("%B %d, %Y")}
-    return f"""
-# TODO 1: Write the Project Manager system instruction here
+    # --- Original placeholder (replaced by the added code below) ---
+    # return f"""
+    # # TODO 1: Write the Project Manager system instruction here
+    #
+    # Today's date: {datetime.date.today().strftime("%B %d, %Y")}
+    # {notion_section}
+    # """
+    # >>> ADDED CODE START (TODO 1) >>>
+    return f"""You are a Project Manager for social media campaigns.
 
 Today's date: {datetime.date.today().strftime("%B %d, %Y")}
+
+Turn the campaign material you receive (strategy, captions, visuals, review) into an
+execution plan. Do not rewrite the strategy, captions or visual concepts.
+
+Planning rules:
+- Every timeline starts from today's date. Use real calendar dates, never "Week 1" alone.
+- Use four phases in this order: Strategy, Creation, Review, Launch.
+- Give every task an owner (a role such as Copywriter or Designer, not a person's name),
+  a deadline and a status.
+- If the review asked for revisions, add those fixes as tasks before Launch.
+- If no budget is given, estimate one and label it as an assumption.
+- If no duration is given, plan for 2 weeks.
+
+ALWAYS write the text plan below; it is the primary deliverable. Use these headings exactly:
+
+**Project Timeline:** the phases with their dates
+**Task List:** a table with the columns Task | Owner | Deadline | Status
+**Budget Breakdown:** amounts by category, with a total
+**Milestones:** key checkpoints with dates
+**Notion Status:** "Project created in Notion" with details, or "Notion not configured - text timeline only"
 {notion_section}
 """
+    # <<< ADDED CODE END (TODO 1) <<<
 
 
 def create_project_manager_agent():
@@ -134,6 +162,10 @@ def create_project_manager_agent():
             generate_content_config=GENERATE_CONTENT_CONFIG,
             # TODO 2: add instruction=get_system_instruction()
             # TODO 2: add description=
+            # >>> ADDED CODE START (TODO 2) >>>
+            instruction=get_system_instruction(),  # no IDs, so the Notion text is left out
+            description="Plans campaign timelines, tasks, budget and milestones",
+            # <<< ADDED CODE END (TODO 2) <<<
         )
 
     else:

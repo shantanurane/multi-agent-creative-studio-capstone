@@ -6,6 +6,9 @@ import uuid
 from google import genai
 from google.adk.tools import ToolContext
 from google.genai import types
+# >>> ADDED CODE START (imports for TODO 3) >>>
+from google.cloud import storage  # Cloud Storage client, used to upload the image
+# <<< ADDED CODE END (imports for TODO 3) <<<
 
 
 async def generate_image(
@@ -65,14 +68,49 @@ async def generate_image(
         # Store the result in `response`.
         # Note: retry_options here is essential — image generation quota (DSQ) recovers
         # slowly, so initial_delay=30s gives the pool time to refill between attempts.
+        # >>> ADDED CODE START (TODO 1) >>>
+        client = genai.Client(vertexai=True, project=project_id, location=location)
+        response = client.models.generate_content(
+            model=image_model,
+            contents=prompt_with_aspect,
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE", "TEXT"],  # ask for a picture, not only text
+                http_options=types.HttpOptions(
+                    retry_options=types.HttpRetryOptions(
+                        attempts=5,
+                        exp_base=2,  # each wait is double the previous one
+                        initial_delay=30,
+                        http_status_codes=[429, 500, 503, 504],  # busy or temporary errors
+                    ),
+                    timeout=180_000,  # milliseconds (3 minutes)
+                ),
+            ),
+        )
+        # <<< ADDED CODE END (TODO 1) <<<
 
         # TODO 2: Extract image bytes from the response.
         # Iterate over response.candidates[0].content.parts.
         # Find the first part where part.inline_data is not None.
         # Set image_bytes = part.inline_data.data and mime_type = part.inline_data.mime_type or "image/png".
         # If no image_bytes found, return {"status": "error", "error": "Gemini returned no image data"}.
+        # --- Original placeholder (replaced by the added code below) ---
+        # image_bytes = None
+        # mime_type = "image/png"
+        # >>> ADDED CODE START (TODO 2) >>>
         image_bytes = None
         mime_type = "image/png"
+        # A reply is a list of "parts" (text and/or image). Keep the first image.
+        # The checks cover an empty reply, e.g. when a safety filter blocks the prompt.
+        candidate = response.candidates[0] if response.candidates else None
+        parts = candidate.content.parts if candidate and candidate.content else None
+        for part in parts or []:
+            if part.inline_data is not None:
+                image_bytes = part.inline_data.data
+                mime_type = part.inline_data.mime_type or "image/png"
+                break
+        if not image_bytes:
+            return {"status": "error", "error": "Gemini returned no image data"}
+        # <<< ADDED CODE END (TODO 2) <<<
 
         # TODO 3: Upload image_bytes to GCS and return the URI.
         # - Determine the file extension from mime_type ("jpg" if "jpeg" in mime_type else "png").
@@ -80,7 +118,18 @@ async def generate_image(
         # - Build blob_name: f"campaign-images/{concept_name}-{uuid.uuid4().hex[:8]}.{ext}"
         # - Upload via blob.upload_from_file(io.BytesIO(image_bytes), content_type=mime_type).
         # - Build gcs_uri = f"gs://{bucket_name}/{blob_name}".
-        gcs_uri = None
+        # --- Original placeholder (replaced by the added code below) ---
+        # gcs_uri = None
+        # >>> ADDED CODE START (TODO 3) >>>
+        ext = "jpg" if "jpeg" in mime_type else "png"
+        bucket = storage.Client(project=project_id).bucket(bucket_name)
+        # The random suffix stops a second run from overwriting the first image.
+        blob_name = f"campaign-images/{concept_name}-{uuid.uuid4().hex[:8]}.{ext}"
+        bucket.blob(blob_name).upload_from_file(
+            io.BytesIO(image_bytes), content_type=mime_type
+        )
+        gcs_uri = f"gs://{bucket_name}/{blob_name}"
+        # <<< ADDED CODE END (TODO 3) <<<
 
         # Save as ADK artifact so adk web renders the image inline when testing
         # the Designer directly. Silently skipped when no artifact service is

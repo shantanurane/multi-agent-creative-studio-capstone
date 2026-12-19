@@ -6,6 +6,10 @@ from dotenv import load_dotenv
 from google.adk.agents import Agent
 
 # TODO 1: Import load_skill_from_dir and skill_toolset
+# >>> ADDED CODE START (TODO 1) >>>
+from google.adk.skills import load_skill_from_dir  # reads a skill folder from disk
+from google.adk.tools import skill_toolset  # turns skills into tools the agent can call
+# <<< ADDED CODE END (TODO 1) <<<
 
 try:
     from .retry import GENERATE_CONTENT_CONFIG
@@ -19,7 +23,14 @@ logger = logging.getLogger("ai_creative_studio.copywriter")
 # TODO 2: Load the instagram-copywriting skill from the skills/ directory
 
 # TODO 2: Create a SkillToolset with the loaded skill
-
+# >>> ADDED CODE START (TODO 2) >>>
+# The path is built from this file's own location, so it works both in
+# `adk web` (run from another folder) and inside the Docker container.
+copywriting_skill = load_skill_from_dir(
+    pathlib.Path(__file__).parent / "skills" / "instagram-copywriting"
+)
+copywriting_toolset = skill_toolset.SkillToolset(skills=[copywriting_skill])
+# <<< ADDED CODE END (TODO 2) <<<
 
 SYSTEM_INSTRUCTION = """You are an expert Social Media Copywriter specializing in Instagram content.
 
@@ -38,7 +49,11 @@ root_agent = Agent(
     name="copywriter",
     model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
     generate_content_config=GENERATE_CONTENT_CONFIG,
-    tools=[],  # TODO 3: Add the SkillToolset here
+    # --- Original placeholder (replaced by the added code below) ---
+    # tools=[],  # TODO 3: Add the SkillToolset here
+    # >>> ADDED CODE START (TODO 3) >>>
+    tools=[copywriting_toolset],
+    # <<< ADDED CODE END (TODO 3) <<<
     instruction=SYSTEM_INSTRUCTION,
     description="Expert social media copywriter for creating engaging captions and copy",
 )

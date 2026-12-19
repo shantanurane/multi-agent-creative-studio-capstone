@@ -59,6 +59,10 @@ def review_image(gcs_uri: str, concept_name: str, campaign_context: str) -> Imag
         # TODO 1: Create an image part from the GCS URI using Part.from_uri().
         # Pass file_uri=gcs_uri and mime_type=mime_type.
         # Vertex AI fetches the image server-side - no GCS credentials needed here.
+        # >>> ADDED CODE START (TODO 1) >>>
+        # This is only a pointer to the file; the image is not downloaded here.
+        image_part = types.Part.from_uri(file_uri=gcs_uri, mime_type=mime_type)
+        # <<< ADDED CODE END (TODO 1) <<<
 
         prompt = f"""You are reviewing an AI-generated image for an Instagram campaign.
 
@@ -86,10 +90,28 @@ Scoring guide:
         #       response_mime_type="application/json",
         #     )
         # Store the result in `response`.
+        # >>> ADDED CODE START (TODO 2) >>>
+        response = client.models.generate_content(
+            model=model,
+            contents=[image_part, prompt],  # the picture plus the review question
+            config=types.GenerateContentConfig(
+                response_schema=_GeminiReview,  # the fields Gemini must fill in
+                response_mime_type="application/json",
+            ),
+        )
+        # <<< ADDED CODE END (TODO 2) <<<
 
         # TODO 3: Parse the response and return an ImageReviewResult.
         # Use _GeminiReview.model_validate_json(response.text) to parse structured output.
         # Return ImageReviewResult(status="success", concept_name=concept_name, **review.model_dump())
+        # >>> ADDED CODE START (TODO 3) >>>
+        # Checks the JSON against the schema (e.g. score must be 1-10).
+        # A bad or empty reply raises an error, which the `except` below reports.
+        review = _GeminiReview.model_validate_json(response.text)
+        return ImageReviewResult(
+            status="success", concept_name=concept_name, **review.model_dump()
+        )
+        # <<< ADDED CODE END (TODO 3) <<<
 
     except Exception as e:
         return ImageReviewResult(
