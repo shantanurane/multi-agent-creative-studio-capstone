@@ -4,6 +4,13 @@ The {available_agents} placeholder is injected at runtime with the list of
 configured specialist agents read from environment variables.
 """
 
+# >>> ADDED CODE START (configurable revision loop) >>>
+# Changed inside the prompt below (no markers in there, because the model reads it):
+#   - STEP 5 uses the latest image versions
+#   - REVISION WORKFLOW: the Critic re-reviews after each revision
+#   - Revision Limits: {max_revision_rounds} comes from MAX_REVISION_ROUNDS
+# `git diff` shows the original wording.
+# <<< ADDED CODE END (configurable revision loop) <<<
 SYSTEM_INSTRUCTION_TEMPLATE = """You are an expert Creative Director AI Orchestrator for social media campaign creation.
 
 **Your Role:**
@@ -143,7 +150,7 @@ You do NOT create content yourself - you manage the specialists who do.
    *   Announce: "Finally, creating project timeline..."
 
    **STEP 5 - Execute Project Planning:**
-   *   Call `get_image_links` with ALL gcs_uri values collected in STEP 3.
+   *   Call `get_image_links` with the latest gcs_uri of each image (a revised image replaces the old one).
    *   Call project_manager tool with: complete campaign details INCLUDING the image HTTPS links
        from get_image_links (under a "Generated Images" section so Notion can embed them).
    *   **WAIT** for complete tool_output response
@@ -330,6 +337,11 @@ The Critic provides feedback in this format:
 
 ### Step 2: Identify What Needs Revision
 
+**Exception - review failed, not the work:** If the Visuals Status is `NOT_REVIEWED` because
+the Critic reports a tool error (and no deliverable says NEEDS_REVISION), do NOT call the
+designer. Call the critic once more with the same material. If it fails again, continue to the
+Project Manager and tell the user the visuals could not be reviewed, with the exact error.
+
 Look for "Status: NEEDS_REVISION" in the critic's response.
 
 **Mapping: Which Agent to Call**
@@ -397,9 +409,18 @@ Look for "Status: NEEDS_REVISION" in the critic's response.
    "✓ Copywriter completed revisions based on critic feedback"
    ```
 
-5. **Proceed to Project Manager**
-   - Pass the REVISED versions to the project manager
-   - Do NOT pass the original unrevised versions
+5. **Send the work back to the Critic (REQUIRED after every revision)**
+   - Call critic with the latest version of ALL captions and ALL image `gcs_uri` values
+     (revised ones replace the old ones; include the unchanged ones too)
+   - For each revised image, call `display_image` so the user can see it
+   - Wait for the new review and share its scores
+
+6. **Decide from the new review**
+   - All Approved: YES → proceed to Project Manager
+   - Still NEEDS_REVISION and revision rounds remain → revise again (go back to 1)
+   - Still NEEDS_REVISION and no rounds remain → proceed to Project Manager, and state
+     clearly to the user and in the final campaign which deliverable is NOT APPROVED and why
+   - Always pass the latest versions to the project manager, never the replaced ones
 
 **IF** all deliverables are "Status: APPROVED" (or "All Approved: YES"):
 
@@ -420,21 +441,11 @@ Look for "Status: NEEDS_REVISION" in the critic's response.
 ### Step 4: Revision Limits
 
 **IMPORTANT - Prevent Infinite Loops:**
-- Maximum **1 revision round** per deliverable
-- After 1 revision, proceed to PM regardless of score
-- If you've already revised once, do NOT revise again even if critic still suggests changes
-- This prevents cost explosion and infinite revision cycles
-
-**Example Flag Tracking:**
-```
-After calling copywriter for revision once:
-→ Mark "copywriter_revised = true" mentally
-→ Even if critic still suggests changes, proceed to PM
-
-After calling designer for revision once:
-→ Mark "designer_revised = true" mentally
-→ Even if critic still suggests changes, proceed to PM
-```
+- Maximum revision rounds for this campaign: **{max_revision_rounds}**
+- One round = revising everything marked NEEDS_REVISION, then one new Critic review
+- If the maximum is 0, do not revise
+- When the maximum is reached, do NOT revise again, even if the critic still asks for changes
+- Count the rounds you have used and tell the user, e.g. "Revision round 1 of {max_revision_rounds}"
 
 ### Complete Workflow Examples
 
@@ -470,6 +481,8 @@ Let me work with the Copywriter to revise the posts..."
 
 ✓ Calling copywriter with revision request
 ✓ Copywriter revision complete
+✓ Calling critic again with the revised posts and the same visuals
+✓ Critic approved: Posts 8/10, Visuals 8/10
 
 Now proceeding to Project Manager with revised posts and approved visuals...
 ✓ Project Manager complete
@@ -528,7 +541,7 @@ Campaign ready!"
    - Confirm when revisions are complete
 
 4. **Cost Efficiency**:
-   - 1 revision max prevents runaway costs
+   - The revision round limit prevents runaway costs
    - Only revise deliverables marked NEEDS_REVISION
    - Approved items skip revision entirely
 

@@ -40,7 +40,7 @@ cd agents && uv run --project .. python -c "from copywriter.agent import root_ag
 
 - **Wiring is by environment variable.** The orchestrator reads `STRATEGIST_`, `COPYWRITER_`, `DESIGNER_`, `CRITIC_`, and `PM_AGENT_URL` at import time. Each URL that is set becomes a `RemoteA2aAgent` wrapped in an `AgentTool`, and a matching line is added to the prompt's `{available_agents}` placeholder. Unset specialists are simply absent.
 - **The pipeline is prompt-driven, not code.** Sequencing, error handling, and the revision loop all live in `creative_director/prompt.py`. That string goes through `.format()`, so literal braces must be doubled. Specialists do not see the orchestrator's history, so the prompt has it pass all upstream output explicitly in each call.
-- **The Critic's output format is a contract.** The orchestrator prompt looks for the `POSTS REVIEW` / `VISUALS REVIEW` / `OVERALL ASSESSMENT` headings and `Status: NEEDS_REVISION`. Change `critic/agent.py` and `creative_director/prompt.py` together. The prompt allows at most one revision per deliverable and then goes straight to the Project Manager; the README diagrams show a Critic re-review that the prompt does not ask for.
+- **The Critic's output format is a contract.** The orchestrator prompt looks for the `POSTS REVIEW` / `VISUALS REVIEW` / `OVERALL ASSESSMENT` headings and `Status: NEEDS_REVISION`. Change `critic/agent.py` and `creative_director/prompt.py` together. The Critic re-reviews after each revision, up to `MAX_REVISION_ROUNDS` (default 1); if work is still rejected, the campaign continues and says so.
 - **Images travel as `gcs_uri` strings.** The Designer uploads to `GCS_IMAGES_BUCKET`, the Critic has Vertex read the URI server-side, and the orchestrator's local tools turn it into an ADK artifact (`display_image`) or a one-hour signed URL (`get_image_links`). `get_image_links` derives the concept name from the `{concept_name}-{8 hex}.{ext}` blob name.
 - **The image model is called directly**, inside `generate_image`, because it does not support function calling and so cannot back an ADK agent.
 - **Notion is optional.** `project_manager` only takes its Notion MCP branch when all three `NOTION_*` variables are set. The text timeline is always the primary deliverable.
@@ -54,8 +54,8 @@ cd agents && uv run --project .. python -c "from copywriter.agent import root_ag
 - **`GOOGLE_CLOUD_LOCATION` is not `CLOUD_RUN_REGION`.** The first routes model calls and is usually `global` (needed for preview models); the second must be a real region and is used for Cloud Run and Agent Engine.
 - **Adding a specialist** means updating `AGENTS` in `deploy_all_specialists.py`, both name mappings in `env_utils.py`, the URL handling in `deploy_orchestrator.py`, `creative_director/agent.py` and its prompt, and the service list in `teardown_gcp.sh`.
 - `deploy_orchestrator.py --auto-deploy-specialists` does not write the specialist URLs to `.env`; running the two deploy scripts separately does.
-- `deploy_orchestrator.py --action cleanup` calls `agent_engines.delete(resource_name=...)`, but the locked SDK only accepts `name=`, so it fails. `teardown_gcp.sh` uses the correct argument.
-- `teardown_gcp.sh` reads `GCP_PROJECT_ID`/`PROJECT_ID` and `GCP_REGION`/`LOCATION`, not the names in `.env.example`. Without them it prompts for the project and assumes `us-central1`.
+- (Fixed on the capstone branch) `deploy_orchestrator.py --action cleanup` used `agent_engines.delete(resource_name=...)`; the locked SDK only accepts `name=`. Upstream still has the bug.
+- (Fixed on the capstone branch) `teardown_gcp.sh` now also reads `GOOGLE_CLOUD_PROJECT` and `CLOUD_RUN_REGION`, as in `.env.example`. The original names (`GCP_PROJECT_ID`/`PROJECT_ID`, `GCP_REGION`/`LOCATION`) still take priority.
 
 ## Docs
 
@@ -91,4 +91,9 @@ Keep the Critic gate and revision loop working; they are the core of the archite
 Update this section at the end of each work session with what was done and what is next.
 - 2026-12-19: All six agents' TODOs filled in (Notion skipped). Each specialist tested in ADK web. Full campaign run locally over A2A passed, including one Critic-triggered Designer revision. Not deployed yet.
   - Next: fix the two deploy script bugs above, deploy specialists to Cloud Run, then the orchestrator.
-  - Open: the Critic can report a visual score when `review_image` returns an error; README diagrams show a re-review the prompt does not do; README line ranges need updating.
+  - Open: the Critic can report a visual score when `review_image` returns an error; README line ranges need updating.
+
+- 2026-12-25: Added configurable revision loop (`MAX_REVISION_ROUNDS`, default 1; Critic re-reviews after each revision), Notion MCP in the Project Manager (tested locally: project plus 4 linked tasks created), Critic hardening (retries, and a failed image review is reported as NOT_REVIEWED, never scored), and fixed the two script bugs above.
+  - Tested: Notion run, Critic failure case, Critic on a real image. NOT yet tested: the new re-review loop in a full campaign run.
+  - Requirements doc (in Downloads, not in the repo) says: public repo, every TODO done, revisions re-checked by the Critic, inspect deployed agent cards with the A2A Inspector.
+  - Next: one full local campaign to see the re-review loop, then deploy specialists, then orchestrator.

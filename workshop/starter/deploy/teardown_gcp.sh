@@ -34,8 +34,14 @@ if [ -f "$ENV_FILE" ]; then
     set +a
 fi
 
-PROJECT_ID="${GCP_PROJECT_ID:-${PROJECT_ID:-}}"
-REGION="${GCP_REGION:-${LOCATION:-us-central1}}"
+# --- Original lines (only knew GCP_* / PROJECT_ID / LOCATION, not the names in .env.example) ---
+# PROJECT_ID="${GCP_PROJECT_ID:-${PROJECT_ID:-}}"
+# REGION="${GCP_REGION:-${LOCATION:-us-central1}}"
+# >>> ADDED CODE START (script fix: variable names) >>>
+# Also accept the names from .env.example: GOOGLE_CLOUD_PROJECT and CLOUD_RUN_REGION.
+PROJECT_ID="${GCP_PROJECT_ID:-${PROJECT_ID:-${GOOGLE_CLOUD_PROJECT:-}}}"
+REGION="${GCP_REGION:-${LOCATION:-${CLOUD_RUN_REGION:-us-central1}}}"
+# <<< ADDED CODE END (script fix: variable names) <<<
 AGENT_ENGINE_RESOURCE_NAME="${AGENT_ENGINE_RESOURCE_NAME:-}"
 
 echo -e "${RED}=== AI Creative Studio — GCP Teardown ===${NC}\n"
@@ -109,8 +115,13 @@ except ImportError:
     print("  vertexai not installed — skipping Agent Engine deletion")
     sys.exit(0)
 
-project  = os.environ.get("GCP_PROJECT_ID") or os.environ.get("PROJECT_ID", "")
-location = os.environ.get("GCP_REGION") or os.environ.get("LOCATION", "us-central1")
+# --- Original lines ---
+# project  = os.environ.get("GCP_PROJECT_ID") or os.environ.get("PROJECT_ID", "")
+# location = os.environ.get("GCP_REGION") or os.environ.get("LOCATION", "us-central1")
+# >>> ADDED CODE START (script fix: variable names) >>>
+project  = os.environ.get("GCP_PROJECT_ID") or os.environ.get("PROJECT_ID") or os.environ.get("GOOGLE_CLOUD_PROJECT", "")
+location = os.environ.get("GCP_REGION") or os.environ.get("LOCATION") or os.environ.get("CLOUD_RUN_REGION", "us-central1")
+# <<< ADDED CODE END (script fix: variable names) <<<
 resource = os.environ.get("AGENT_ENGINE_RESOURCE_NAME", "")
 
 if not resource:

@@ -15,6 +15,12 @@ load_dotenv()
 
 logger = logging.getLogger("ai_creative_studio.critic")
 
+# >>> ADDED CODE START (reliability: failed image review) >>>
+# Changed inside the instruction below (no markers in there, because the model reads it):
+#   - the "NOT_REVIEWED counts as approved" line now applies only when no images were provided
+#   - new section "IF AN IMAGE REVIEW FAILS"
+# The three headings and their field names are unchanged. `git diff` shows the original wording.
+# <<< ADDED CODE END (reliability: failed image review) <<<
 SYSTEM_INSTRUCTION = """You are a Creative Director and Quality Assurance Specialist.
 
 Your role: Review Instagram campaign materials and provide structured, actionable feedback.
@@ -44,7 +50,19 @@ If the input contains no `gcs_uri` values, write the VISUALS REVIEW section as:
 - What Works: No images provided for review.
 - Issues: None
 - Suggestions: None
-Treat NOT_REVIEWED as approved when computing All Approved.
+Treat NOT_REVIEWED as approved when computing All Approved ONLY in this case (no images provided).
+
+IF AN IMAGE REVIEW FAILS:
+If `review_image` returns `status: error` for any image, you did not see that image.
+NEVER invent a score, strengths or issues for it. Write the VISUALS REVIEW section as:
+- Score: N/A (or the lowest score of the images that were reviewed successfully)
+- Status: NOT_REVIEWED
+- What Works: Only what the successful reviews showed, otherwise "Image could not be reviewed."
+- Issues: Review failed for [concept name]: [the exact error text]. This is a tool failure, not a problem with the image.
+- Suggestions: Retry the review. Do not regenerate the image because of this error.
+In this case All Approved is NO, and Priority Revisions must say that the visual review
+could not be completed because of a tool error.
+If another image was reviewed successfully and is NEEDS_REVISION, the VISUALS REVIEW Status stays NEEDS_REVISION.
 
 Required output format - use this EXACTLY:
 

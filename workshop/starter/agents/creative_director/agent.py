@@ -88,9 +88,18 @@ def create_creative_director():
         else "No specialist agents configured. Set agent URLs in environment variables."
     )
 
+    # --- Original call (replaced by the added code below) ---
+    # system_instruction = SYSTEM_INSTRUCTION_TEMPLATE.format(
+    #     available_agents=available_agents_text
+    # )
+    # >>> ADDED CODE START (configurable revision loop) >>>
+    # How many times rejected work may be revised and re-reviewed (default 1).
+    max_revision_rounds = int(os.getenv("MAX_REVISION_ROUNDS") or "1")
     system_instruction = SYSTEM_INSTRUCTION_TEMPLATE.format(
-        available_agents=available_agents_text
+        available_agents=available_agents_text,
+        max_revision_rounds=max_revision_rounds,
     )
+    # <<< ADDED CODE END (configurable revision loop) <<<
 
     from google.genai import types
     generation_config = types.GenerateContentConfig(

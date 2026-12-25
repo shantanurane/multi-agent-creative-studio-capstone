@@ -201,6 +201,9 @@ def deploy_orchestrator(auto_deploy_specialists=False):
                 "CRITIC_AGENT_URL": CRITIC_URL,
                 "PM_AGENT_URL": PM_URL,
                 "GEMINI_MODEL": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+                # >>> ADDED CODE START (configurable revision loop) >>>
+                "MAX_REVISION_ROUNDS": os.getenv("MAX_REVISION_ROUNDS") or "1",
+                # <<< ADDED CODE END (configurable revision loop) <<<
                 # Agent Runtime auto-sets GOOGLE_CLOUD_LOCATION to the deployment
                 # region (us-central1), but preview models require "global".
                 # Explicitly override so the orchestrator can reach the model.
@@ -381,7 +384,11 @@ def cleanup_agent_engine(resource_name: str):
         client = Client(project=PROJECT_ID, location=LOCATION)
 
         # Delete the agent engine
-        client.agent_engines.delete(resource_name=resource_name)
+        # --- Original call (the library rejects `resource_name`; its argument is `name`) ---
+        # client.agent_engines.delete(resource_name=resource_name)
+        # >>> ADDED CODE START (script fix: cleanup) >>>
+        client.agent_engines.delete(name=resource_name)
+        # <<< ADDED CODE END (script fix: cleanup) <<<
 
         print("\n" + "=" * 70)
         print("✅ AGENT ENGINE DELETED SUCCESSFULLY!")

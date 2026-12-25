@@ -182,6 +182,20 @@ def create_project_manager_agent():
         # notion_toolset = McpToolset(
         #     connection_params=StdioConnectionParams(server_params=server_params, timeout=30.0)
         # )
+        # >>> ADDED CODE START (TODO 3: Notion MCP toolset) >>>
+        from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
+        from mcp import StdioServerParameters
+
+        # ADK starts this program on the same machine and talks to it over
+        # stdin/stdout. The program is what calls the Notion API.
+        server_params = StdioServerParameters(
+            command="notion-mcp-server",
+            env={"NOTION_TOKEN": notion_token, "PATH": os.environ.get("PATH", "")},
+        )
+        notion_toolset = McpToolset(
+            connection_params=StdioConnectionParams(server_params=server_params, timeout=30.0)
+        )
+        # <<< ADDED CODE END (TODO 3: Notion MCP toolset) <<<
 
         # TODO 3: Create and return an Agent WITH the notion_toolset
         return Agent(
@@ -192,6 +206,14 @@ def create_project_manager_agent():
             # TODO 3: add instruction=get_system_instruction(project_database_id=notion_project_db_id, tasks_database_id=notion_tasks_db_id)
             # TODO 3: add description=
             # TODO 3: add tools=[notion_toolset]
+            # >>> ADDED CODE START (TODO 3: Agent with Notion) >>>
+            instruction=get_system_instruction(
+                project_database_id=notion_project_db_id,
+                tasks_database_id=notion_tasks_db_id,
+            ),
+            description="Plans campaign timelines and tasks, and records them in Notion",
+            tools=[notion_toolset],
+            # <<< ADDED CODE END (TODO 3: Agent with Notion) <<<
         )
 
 

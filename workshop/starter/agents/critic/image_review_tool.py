@@ -5,6 +5,12 @@ from typing import Literal, Optional
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
+# >>> ADDED CODE START (reliability: retry config) >>>
+try:
+    from .retry import RETRY_CONFIG
+except ImportError:
+    from retry import RETRY_CONFIG
+# <<< ADDED CODE END (reliability: retry config) <<<
 
 
 class _GeminiReview(BaseModel):
@@ -97,6 +103,14 @@ Scoring guide:
             config=types.GenerateContentConfig(
                 response_schema=_GeminiReview,  # the fields Gemini must fill in
                 response_mime_type="application/json",
+                # >>> ADDED CODE START (reliability: retry config) >>>
+                # Wait and try again on quota (429) or temporary server errors,
+                # as the Designer does, so one hiccup doesn't lose a review.
+                http_options=types.HttpOptions(
+                    retry_options=RETRY_CONFIG,
+                    timeout=120_000,  # milliseconds
+                ),
+                # <<< ADDED CODE END (reliability: retry config) <<<
             ),
         )
         # <<< ADDED CODE END (TODO 2) <<<
