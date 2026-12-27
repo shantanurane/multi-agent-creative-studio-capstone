@@ -97,3 +97,7 @@ Update this section at the end of each work session with what was done and what 
   - Tested: Notion run, Critic failure case, Critic on a real image. NOT yet tested: the new re-review loop in a full campaign run.
   - Requirements doc (in Downloads, not in the repo) says: public repo, every TODO done, revisions re-checked by the Critic, inspect deployed agent cards with the A2A Inspector.
   - Next: one full local campaign to see the re-review loop, then deploy specialists, then orchestrator.
+
+- 2026-12-27: Full local campaign passed with the Critic re-review loop. Notion failed once in that run (title property sent with quote marks in its name); added a schema-name rule and a `validation_error` hint, then a standalone Project Manager test passed. Director prompt now keeps the Project Manager's Notion Status line in the final answer.
+  - Deployed: 5 specialists on Cloud Run (agent cards verified) and the Creative Director on Agent Engine. Needed in the project (not in the repo): `roles/run.builder` and `roles/aiplatform.user` on the default compute service account, plus a `<project>-agent-staging` bucket created by hand.
+  - Next: first full campaign in the Agent Engine playground; expect possible permission errors for image links (signing) or bucket reads. Then A2A Inspector screenshot, README, demo, zip.

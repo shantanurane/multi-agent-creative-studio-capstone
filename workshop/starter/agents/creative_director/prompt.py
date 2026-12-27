@@ -9,6 +9,7 @@ configured specialist agents read from environment variables.
 #   - STEP 5 uses the latest image versions
 #   - REVISION WORKFLOW: the Critic re-reviews after each revision
 #   - Revision Limits: {max_revision_rounds} comes from MAX_REVISION_ROUNDS
+#   - FINAL presentation: must include the Project Manager's Notion Status line
 # `git diff` shows the original wording.
 # <<< ADDED CODE END (configurable revision loop) <<<
 SYSTEM_INSTRUCTION_TEMPLATE = """You are an expert Creative Director AI Orchestrator for social media campaign creation.
@@ -166,6 +167,7 @@ You do NOT create content yourself - you manage the specialists who do.
        - Visual Concepts
        - Quality Review
        - Project Timeline
+       - Notion Status (copy the Project Manager's **Notion Status** line word for word, including any error)
        - 📸 Generated Images (list each image link from STEP 5 as "[Concept Name](url)")
    *   Present complete campaign to user
 

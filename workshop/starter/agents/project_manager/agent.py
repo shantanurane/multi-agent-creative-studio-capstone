@@ -49,6 +49,18 @@ def handle_notion_error(
             'Use {"parent": {"database_id": "<id>"}} not {"parent": {"page_id": "<id>"}}.'
         )
 
+    # >>> ADDED CODE START (Notion fix: property-name hint) >>>
+    # A 400 validation_error is most often a wrong property name (seen in a real run:
+    # the title property was sent with quote characters inside its name).
+    if status == 400 and code == "validation_error":
+        message = (
+            f"{message} "
+            "Re-read the database schema and copy each property name EXACTLY as the schema "
+            "shows it, as plain text: no added quote marks, no backslashes. "
+            "Then retry. If one property keeps failing, create the page without it."
+        )
+    # <<< ADDED CODE END (Notion fix: property-name hint) <<<
+
     return {
         "content": [{
             "type": "text",
@@ -60,6 +72,9 @@ def handle_notion_error(
 def get_system_instruction(project_database_id=None, tasks_database_id=None):
     # notion_section is empty when Notion is not configured, so the agent
     # receives no tool instructions for capabilities it doesn't have.
+    # Added (Notion fix): one rule in the "Property rules" list below, about writing
+    # property names as plain text. No START/END markers inside the text, because the
+    # model reads it. `git diff` shows exactly what was added.
     notion_section = (
         f"""
 Projects database ID: {project_database_id}
@@ -74,6 +89,8 @@ Only use property names and types that actually exist in the schema you discover
 
 Property rules:
 - Always set the database parent using `database_id` — never `page_id`
+- Write property names exactly as the schema shows them, as plain text. Never wrap a name in
+  quote marks or add backslashes: use Project name, not "Project name" with quote characters
 - Never set "people" or "person" type properties — integration tokens cannot assign users; skip them
 - For "relation" type properties linking tasks to the project: set ONLY {{"relation": [{{"id": "<project-page-id>"}}]}}.
   Never set sub-fields like name, state, start, lat on the relation - those are read-only rollups.
