@@ -75,6 +75,8 @@ def get_system_instruction(project_database_id=None, tasks_database_id=None):
     # Added (Notion fix): one rule in the "Property rules" list below, about writing
     # property names as plain text. No START/END markers inside the text, because the
     # model reads it. `git diff` shows exactly what was added.
+    # Added (Notion status): one more rule in the same list, so new projects get a
+    # consistent Status (Planning) instead of whichever the model picks.
     notion_section = (
         f"""
 Projects database ID: {project_database_id}
@@ -89,6 +91,7 @@ Only use property names and types that actually exist in the schema you discover
 
 Property rules:
 - Always set the database parent using `database_id` — never `page_id`
+- When you create the project, set its Status to Planning (use the exact status name from the schema)
 - Write property names exactly as the schema shows them, as plain text. Never wrap a name in
   quote marks or add backslashes: use Project name, not "Project name" with quote characters
 - Never set "people" or "person" type properties — integration tokens cannot assign users; skip them
