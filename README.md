@@ -8,11 +8,61 @@ Built with Google ADK, A2A, MCP, Gemini on Vertex AI, Cloud Run, Agent Engine, C
 
 ## Demo
 
-> **Demo video:** `<DEMO_VIDEO_URL>` (replace with the link after recording)
->
-> It shows one full campaign run in the cloud, including the Critic rejecting the visuals, the Designer revising them, the Critic re-checking them, and the project appearing in Notion.
+This is one real campaign run against the **deployed** system: five specialists on Cloud Run, the Creative Director on Agent Engine, images in Cloud Storage and a live Notion workspace. The screenshots are in [screenshots/](screenshots/). Project IDs, project numbers and service URLs have been cropped or masked.
 
-Screenshots (Cloud Run services, agent cards, the Notion result) go in a `screenshots/` folder next to this file once captured.
+**The brief** (typed into the Agent Engine playground):
+
+> Launch campaign for EcoFlow, a smart water bottle that tracks hydration. Target: millennials. Every image must show the word EcoFlow clearly spelled on the bottle.
+
+### 1. Starting state
+
+Notion's Projects and Tasks databases are empty before the run, so everything you see afterwards was created by the agents.
+
+![Notion databases before the run](screenshots/01-notion-before.png)
+
+### 2. The deployed specialists
+
+Five Cloud Run services, one per specialist, all healthy and scaled to zero when idle.
+
+![Five specialists on Cloud Run](screenshots/02-cloud-run-services.png)
+
+### 3. A2A agent cards
+
+Every specialist publishes an A2A agent card at `/.well-known/agent.json`. This is the card the Creative Director reads to discover it. The first image is the Brand Strategist's raw card. The second is the Copywriter's card loaded in the [A2A Inspector](https://github.com/a2aproject/a2a-inspector), which reports **"No problems"** against the A2A specification and lists the agent's skills (including the ADK skill tools it uses to load copywriting guidance on demand).
+
+![Brand Strategist agent card](screenshots/03-agent-card.png)
+
+![Copywriter card in the A2A Inspector](screenshots/04-a2a-inspector.png)
+
+### 4. The pipeline in the playground
+
+The event list shows the Director calling each specialist as a tool over A2A, in order: `brand_strategist`, `copywriter`, `designer` (three images, shown through `display_image`), then `critic`, then `get_image_links` and `project_manager`. Sixteen events in total.
+
+![Events 1 to 6: plan, research, copywriting, designer call](screenshots/05a-playground-events.png)
+
+![Events 7 to 14: images, Critic review, signed image links, project manager call](screenshots/05b-playground-events.png)
+
+![Events 15 to 16: project plan and final answer](screenshots/05c-playground-events.png)
+
+**Quality gate.** In this run the Critic scored the posts 9/10 and the visuals 9/10 and returned `APPROVED` at the first review, so the revision loop did not need to fire. The Critic checked the generated images themselves (Vertex reads them from Cloud Storage), including the requirement that "EcoFlow" be spelled correctly on the bottle. The revision path (the Critic returns `NEEDS_REVISION`, the Director sends the feedback to the Designer or Copywriter, and the Critic re-reviews the new version) was exercised in earlier local and cloud runs. Whether it fires depends on the model's judgement, so a run can go either way. See [The quality gate and revision loop](#the-quality-gate-and-revision-loop) for how it works.
+
+### 5. The final answer
+
+The Director's last message combines research, captions, visual concepts, the Critic's verdict, the project timeline, the Notion status and links to the generated images.
+
+![Final answer with timeline, Notion status and image links](screenshots/06-final-answer.png)
+
+### 6. A generated image
+
+One of the three images (the "Purity Baseline" concept), opened from the one-hour signed link in the final answer. The bottle carries the requested "EcoFlow" wordmark.
+
+<img src="screenshots/07-generated-image.png" alt="Generated EcoFlow bottle image" width="420">
+
+### 7. The result in Notion
+
+The Project Manager created the project (Status set to **Planning**) and eight linked tasks with due dates, through the Notion MCP server.
+
+![Notion project and linked tasks after the run](screenshots/08-notion-after.png)
 
 ## Contents
 
