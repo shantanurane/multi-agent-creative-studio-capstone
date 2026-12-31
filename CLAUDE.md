@@ -68,18 +68,18 @@ Rules: Explain each file and design decision as you build. Plan before coding an
 Stack: Google ADK, A2A, Cloud Run (specialists), Vertex AI Agent Engine (orchestrator), Gemini on Vertex AI.
 
 ## Project context
-Capstone for Interview Kickstart's agentic AI course: Project 6, Multi-Agent Creative Studio, built from the starter in workshop/starter by filling in the TODOs, with minimal changes to the reference design. Deliverables: README, code in my own private GitHub repo, and a 5-10 minute demo video.
+Capstone for Interview Kickstart's agentic AI course: Project 6, Multi-Agent Creative Studio, built from the starter in workshop/starter by filling in the TODOs, with minimal changes to the reference design. Deliverables: README (with a screenshot walkthrough of a real cloud run), code in a public GitHub repo, and the project files as a zip for the course form. The requirements doc accepts screenshots in place of a video.
 
 ## My goals
 I'm new to this stack. I want to understand how everything works under the hood: what each agent does, its code, the logic, and how agents communicate over A2A. Explain as you build, and keep changes small enough for me to review.
 
 ## Decisions so far
-- Work on the capstone branch only; origin is my own private repo; upstream is the original repo (read-only).
-- Skip the optional Notion MCP integration.
+- Work on the capstone branch only; origin is my own repo (public since 2026-12-31); upstream is the original repo (read-only). `main` was fast-forwarded to `capstone` for submission.
+- Notion MCP integration: originally to be skipped, later implemented and tested in the Project Manager. It stays optional at run time (only used when the three `NOTION_*` variables are set).
 - Test locally in ADK web before deploying anything.
 - Agents use Gemini on Vertex AI in my own Google Cloud project (pay-as-you-go, budget alert set). Be careful with calls that cost money, and avoid unnecessary repeated runs.
 
-## Plan (about 12 days; aiming to finish by the weekend)
+## Plan (original 12-day plan; everything below is now done, see the progress log)
 Day 1 setup and smoke test: DONE.
 Day 2 Brand Strategist and Copywriter. Day 3 Designer and Critic. Day 4 Project Manager (no Notion) plus A2A check.
 Day 5 deploy specialists to Cloud Run. Day 6 wire and deploy the orchestrator. Day 7 run a full campaign.
@@ -104,3 +104,7 @@ Update this section at the end of each work session with what was done and what 
 
 - 2026-12-27 (later): Cloud run passed after fixing IAM (`aiplatform.user` for specialists; Token Creator on the compute account for the Agent Engine service agent, so signed image links work). Added a `Status = Planning` rule for new Notion projects, `workshop/starter/tests/` (offline checks and a live Critic format check; both pass), and a new README.md written for the submission (old starter README replaced).
   - Next: record the demo (final cloud run), A2A Inspector screenshot, add screenshots, fill in `<DEMO_VIDEO_URL>` in README, build the zip with `git archive`, decide when to make the repo public, tear down after grading.
+
+- 2026-12-31: Final cloud campaign passed in the Agent Engine playground (16 events, Critic approved 9/10 and 9/10 at the first review, so the revision loop did not fire in this run; it was exercised in earlier runs). `get_image_links` worked inside the campaign (signed links), and Notion got the project with Status = Planning plus 8 linked tasks. A2A Inspector reported "No problems" for the deployed Copywriter. The demo is now a screenshot walkthrough in the README (`screenshots/`, with project IDs and URLs cropped or masked) instead of a video. History was scanned for secrets (none), `main` was fast-forwarded to `capstone`, the repo was made public, and the submission zip was built with `git archive`.
+  - Public access was removed from the five Cloud Run services (anonymous calls now return 403), so campaigns cannot run until it is restored: `gcloud run services add-iam-policy-binding <service> --member=allUsers --role=roles/run.invoker --region <CLOUD_RUN_REGION> --project <PROJECT_ID>` for each specialist, then wait a minute or two.
+  - Next: restore access only if the reviewers ask for a live run. Tear down with `deploy/teardown_gcp.sh` after grading.
